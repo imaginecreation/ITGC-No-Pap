@@ -1,0 +1,420 @@
+<!-- Form 4.1: Change Request & IT Update -->
+<div class="itgc-card">
+  <div class="itgc-card-header">
+    <h1 class="itgc-card-title">
+      <i class="bi bi-tools"></i>
+      Form 4.1: Change Request & IT Progress Update
+    </h1>
+    <button class="btn btn-itgc-primary" onclick="openNewTicketModal()">
+      <i class="bi bi-plus-circle"></i> เปิด Ticket แจ้งปัญหา/ขอเปลี่ยนระบบ
+    </button>
+  </div>
+
+  <!-- Filter & Search Toolbar -->
+  <div class="row g-2 mb-3 align-items-center bg-light p-2 rounded border mx-0">
+    <div class="col-md-6 col-lg-7">
+      <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" id="chg-search-keyword" class="form-control" placeholder="ค้นหาตามเรื่อง (Subject), Req ID, ผู้แจ้ง..." onkeyup="filterChangeRequests()">
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-funnel text-muted"></i> สถานะ:</span>
+        <select id="chg-filter-status" class="form-select" onchange="filterChangeRequests()">
+          <option value="">ทั้งหมด (All Status)</option>
+          <option value="New">New (เปิดใหม่)</option>
+          <option value="Process">Process (กำลังดำเนินการ)</option>
+          <option value="UAT">UAT (รอ Sign-off)</option>
+          <option value="UAT-Approved">UAT-Approved (อนุมัติแล้ว)</option>
+          <option value="Deployed">Deployed (ขึ้นระบบแล้ว)</option>
+          <option value="Cancel">Cancel (ยกเลิก)</option>
+        </select>
+      </div>
+    </div>
+    <div class="col-md-2 col-lg-2 text-end">
+      <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+        <i class="bi bi-arrow-counterclockwise"></i> ล้างการกรอง
+      </button>
+    </div>
+  </div>
+
+  <!-- Change Request Tickets List Table -->
+  <div class="table-responsive">
+    <table class="table table-custom align-middle" id="change-req-table">
+      <thead>
+        <tr>
+          <th>Req ID</th>
+          <th>ประเภท</th>
+          <th>เรื่อง (Subject)</th>
+          <th>ความสำคัญ</th>
+          <th>ผู้แจ้ง</th>
+          <th>วันที่แจ้ง</th>
+          <th>สถานะ</th>
+          <th>IT Vendor / แผนงาน</th>
+          <th class="text-center">IT Action</th>
+        </tr>
+      </thead>
+      <tbody id="change-req-table-body">
+        <tr>
+          <td colspan="9" class="text-center p-4">กำลังโหลดข้อมูล Change Request...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Controls Footer -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between p-2 bg-light rounded border border-top-0 mx-0 mb-3" id="pagination-toolbar">
+    <div class="text-muted small">
+      แสดง <span id="pag-start">0</span> - <span id="pag-end">0</span> จากทั้งหมด <span id="pag-total" class="fw-bold">0</span> รายการ
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center me-2">
+        <small class="text-muted me-1">แสดงหน้าละ:</small>
+        <select id="pag-size-select" class="form-select form-select-sm" style="width: auto;" onchange="changePageSize(this.value)">
+          <option value="20" selected>20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="all">ทั้งหมด</option>
+        </select>
+      </div>
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" id="pag-btn-first"><button class="page-link" onclick="goToPage(1)">&laquo;&laquo;</button></li>
+        <li class="page-item" id="pag-btn-prev"><button class="page-link" onclick="goToPage(currentPage - 1)">&laquo;</button></li>
+        <li class="page-item disabled"><span class="page-link text-dark fw-bold" id="pag-info">หน้า 1 / 1</span></li>
+        <li class="page-item" id="pag-btn-next"><button class="page-link" onclick="goToPage(currentPage + 1)">&raquo;</button></li>
+        <li class="page-item" id="pag-btn-last"><button class="page-link" onclick="goToPage(totalPages)">&raquo;&raquo;</button></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Open New Ticket -->
+<div class="modal fade" id="newTicketModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-navy text-white">
+        <h5 class="modal-title">เปิด Ticket ขอเปลี่ยนระบบ / แจ้งปัญหาการใช้งาน</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="new-ticket-form" onsubmit="handleNewTicketSubmit(event)">
+        <div class="modal-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">ประเภทรายการ <span class="text-danger">*</span></label>
+              <select id="chg-req-type" class="form-select" required>
+                <option value="1.แจ้งปัญหาการใช้งาน">1. แจ้งปัญหาการใช้งาน (Incident)</option>
+                <option value="2.ขอเปลี่ยนระบบการทำงาน">2. ขอเปลี่ยนระบบการทำงาน (Change Request)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">ระดับความสำคัญ <span class="text-danger">*</span></label>
+              <select id="chg-priority" class="form-select" required>
+                <option value="Low">Low (ต่ำ)</option>
+                <option value="Medium" selected>Medium (ปานกลาง)</option>
+                <option value="High">High (สูง)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">เรื่อง (Subject) <span class="text-danger">*</span></label>
+            <input type="text" id="chg-subject" class="form-control" required placeholder="ระบุหัวข้อเรื่อง...">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">รายละเอียด <span class="text-danger">*</span></label>
+            <textarea id="chg-detail" class="form-control" rows="3" required placeholder="ระบุรายละเอียดปัญหาหรือสิ่งที่ต้องการเปลี่ยนแปลง..."></textarea>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">ชื่อผู้แจ้ง <span class="text-danger">*</span></label>
+              <input type="text" id="chg-req-name" class="form-control" required placeholder="ชื่อ-นามสกุล ผู้แจ้ง">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">รหัสพนักงานผู้แจ้ง (EMP_CODE) <span class="text-danger">*</span></label>
+              <input type="text" id="chg-emp-code" class="form-control" required placeholder="สำคัญ - ใช้ทำ UAT Sign-off">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-itgc-primary">เปิด Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: IT Update Progress -->
+<div class="modal fade" id="itUpdateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-navy text-white">
+        <h5 class="modal-title">IT อัปเดตสถานะและแผนงาน</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="it-update-form" onsubmit="handleITUpdateSubmit(event)">
+        <input type="hidden" id="it-update-req-id">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">ผู้ดำเนินการ / IT Vendor</label>
+            <input type="text" id="it-vendor" class="form-control" placeholder="เช่น ทีม In-house IT หรือ Vendor Name">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">แผนการดำเนินงาน (IT Plan)</label>
+            <textarea id="it-plan" class="form-control" rows="3" placeholder="ระบุรายละเอียดแนวทางแก้ไข/แผนงาน..."></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">ปรับสถานะ Ticket <span class="text-danger">*</span></label>
+            <select id="it-status" class="form-select" required>
+              <option value="New">New</option>
+              <option value="Process">Process (กำลังดำเนินการ)</option>
+              <option value="UAT">UAT (เสร็จแล้ว ส่งให้ User Sign-off)</option>
+              <option value="Cancel">Cancel (ยกเลิก)</option>
+            </select>
+            <div class="form-text text-primary">เมื่อปรับเป็น <strong>UAT</strong> ระบบจะสร้าง Deep Link Form 4.3 สำหรับส่งให้ผู้แจ้งทำ Sign-off</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-itgc-primary">บันทึกการอัปเดต</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+let newTicketModalObj = null;
+let itUpdateModalObj = null;
+
+let allChangeRequestsCache = [];
+let filteredRequestsCache = [];
+let currentPage = 1;
+let pageSize = 20;
+let totalPages = 1;
+
+async function init_Form_4_1() {
+  newTicketModalObj = new bootstrap.Modal(document.getElementById('newTicketModal'));
+  itUpdateModalObj = new bootstrap.Modal(document.getElementById('itUpdateModal'));
+  await loadChangeRequestList();
+}
+
+async function loadChangeRequestList() {
+  const tbody = document.getElementById('change-req-table-body');
+  try {
+    const reqs = await apiFetch('get_change_requests');
+    // 1. เรียงจากรายการล่าสุดไปเก่าสุด (Newest First)
+    allChangeRequestsCache = (reqs || []).slice().reverse();
+    filterChangeRequests();
+  } catch (e) {
+    console.error(e);
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center p-4 text-danger">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>';
+  }
+}
+
+function filterChangeRequests() {
+  const keyword = (document.getElementById('chg-search-keyword')?.value || '').toLowerCase().trim();
+  const selectedStatus = document.getElementById('chg-filter-status')?.value || '';
+
+  filteredRequestsCache = allChangeRequestsCache.filter(r => {
+    // กรองด้วยสถานะ
+    if (selectedStatus && r.Status !== selectedStatus) return false;
+
+    // 2. กรองด้วยคำค้นหา (ค้นจากเรื่อง Subject, Req ID, ผู้แจ้ง, รหัสพนักงาน, รายละเอียด, IT Vendor, IT Plan)
+    if (keyword) {
+      const matchSubject = String(r.Subject || '').toLowerCase().includes(keyword);
+      const matchReqId = String(r.Req_ID || '').toLowerCase().includes(keyword);
+      const matchName = String(r.Req_Name || '').toLowerCase().includes(keyword);
+      const matchEmp = String(r.EMP_CODE || '').toLowerCase().includes(keyword);
+      const matchDetail = String(r.Detail || '').toLowerCase().includes(keyword);
+      const matchVendor = String(r.IT_Vendor || '').toLowerCase().includes(keyword);
+      const matchPlan = String(r.IT_Plan || '').toLowerCase().includes(keyword);
+
+      return matchSubject || matchReqId || matchName || matchEmp || matchDetail || matchVendor || matchPlan;
+    }
+
+    return true;
+  });
+
+  currentPage = 1; // Reset ไปหน้าแรกเมื่อมีการเปลี่ยนเงื่อนไขค้นหา
+  renderPaginatedTable();
+}
+
+function resetFilters() {
+  if (document.getElementById('chg-search-keyword')) document.getElementById('chg-search-keyword').value = '';
+  if (document.getElementById('chg-filter-status')) document.getElementById('chg-filter-status').value = '';
+  filteredRequestsCache = allChangeRequestsCache.slice();
+  currentPage = 1;
+  renderPaginatedTable();
+}
+
+function changePageSize(val) {
+  pageSize = val === 'all' ? filteredRequestsCache.length : parseInt(val, 10);
+  currentPage = 1;
+  renderPaginatedTable();
+}
+
+function goToPage(page) {
+  if (page < 1) page = 1;
+  if (page > totalPages) page = totalPages;
+  currentPage = page;
+  renderPaginatedTable();
+}
+
+function renderPaginatedTable() {
+  const totalItems = filteredRequestsCache.length;
+  if (totalItems === 0) {
+    renderTableRows([]);
+    updatePaginationUI(0, 0, 0, 1);
+    return;
+  }
+
+  const effectivePageSize = pageSize > 0 ? pageSize : totalItems;
+  totalPages = Math.ceil(totalItems / effectivePageSize) || 1;
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const startIndex = (currentPage - 1) * effectivePageSize;
+  const endIndex = Math.min(startIndex + effectivePageSize, totalItems);
+  const pageItems = filteredRequestsCache.slice(startIndex, endIndex);
+
+  renderTableRows(pageItems);
+  updatePaginationUI(startIndex + 1, endIndex, totalItems, totalPages);
+}
+
+function updatePaginationUI(start, end, total, maxPages) {
+  if (document.getElementById('pag-start')) document.getElementById('pag-start').innerText = start;
+  if (document.getElementById('pag-end')) document.getElementById('pag-end').innerText = end;
+  if (document.getElementById('pag-total')) document.getElementById('pag-total').innerText = total;
+  if (document.getElementById('pag-info')) document.getElementById('pag-info').innerText = `หน้า ${currentPage} / ${maxPages}`;
+
+  const btnFirst = document.getElementById('pag-btn-first');
+  const btnPrev = document.getElementById('pag-btn-prev');
+  const btnNext = document.getElementById('pag-btn-next');
+  const btnLast = document.getElementById('pag-btn-last');
+
+  if (btnFirst) btnFirst.classList.toggle('disabled', currentPage <= 1);
+  if (btnPrev) btnPrev.classList.toggle('disabled', currentPage <= 1);
+  if (btnNext) btnNext.classList.toggle('disabled', currentPage >= maxPages);
+  if (btnLast) btnLast.classList.toggle('disabled', currentPage >= maxPages);
+}
+
+function renderTableRows(reqs) {
+  const tbody = document.getElementById('change-req-table-body');
+  if (!reqs || reqs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center p-4 text-muted">ไม่พบรายการ Change Request ตามเงื่อนไขที่ค้นหา</td></tr>';
+    return;
+  }
+
+  let html = '';
+  reqs.forEach(r => {
+    let badgeClass = 'bg-secondary';
+    if (r.Status === 'New') badgeClass = 'bg-primary';
+    if (r.Status === 'Process') badgeClass = 'bg-info text-dark';
+    if (r.Status === 'UAT') badgeClass = 'bg-warning text-dark';
+    if (r.Status === 'UAT-Approved') badgeClass = 'bg-success';
+    if (r.Status === 'Deployed') badgeClass = 'bg-dark';
+
+    const deepLinkUrl = `${window.location.origin}${window.location.pathname}?action=approve&form=4_3&req_id=${r.Req_ID}`;
+
+    html += `
+      <tr>
+        <td><strong>${r.Req_ID}</strong></td>
+        <td><small>${r.Req_Type}</small></td>
+        <td>${r.Subject}</td>
+        <td><span class="badge ${r.Priority === 'High' ? 'bg-danger' : 'bg-secondary'}">${r.Priority}</span></td>
+        <td>${r.Req_Name} (${r.EMP_CODE})</td>
+        <td><small>${formatDateThai(r.Req_Date)}</small></td>
+        <td><span class="badge ${badgeClass}">${r.Status}</span></td>
+        <td><small>${r.IT_Vendor || '-'}: ${r.IT_Plan || '-'}</small></td>
+        <td class="text-center">
+          <button class="btn btn-sm btn-outline-primary me-1" onclick="openITUpdateModal('${r.Req_ID}')">
+            <i class="bi bi-pencil-square"></i> IT Update
+          </button>
+          ${r.Status === 'UAT' ? `<button class="btn btn-sm btn-outline-success" onclick="navigator.clipboard.writeText('${deepLinkUrl}'); alert('คัดลอก UAT Deep Link เรียบร้อย!');"><i class="bi bi-link-45deg"></i> Copy UAT Link</button>` : ''}
+        </td>
+      </tr>
+    `;
+  });
+  tbody.innerHTML = html;
+}
+
+function openNewTicketModal() {
+  document.getElementById('new-ticket-form').reset();
+  newTicketModalObj.show();
+}
+
+function openITUpdateModal(reqId) {
+  const r = allChangeRequestsCache.find(item => String(item.Req_ID) === String(reqId));
+  if (!r) return;
+
+  document.getElementById('it-update-req-id').value = r.Req_ID;
+  document.getElementById('it-vendor').value = r.IT_Vendor || '';
+  document.getElementById('it-plan').value = r.IT_Plan || '';
+  document.getElementById('it-status').value = r.Status || 'New';
+  itUpdateModalObj.show();
+}
+
+async function handleNewTicketSubmit(e) {
+  e.preventDefault();
+
+  const payload = {
+    Req_Type: document.getElementById('chg-req-type').value,
+    Priority: document.getElementById('chg-priority').value,
+    Subject: document.getElementById('chg-subject').value.trim(),
+    Detail: document.getElementById('chg-detail').value.trim(),
+    Req_Name: document.getElementById('chg-req-name').value.trim(),
+    EMP_CODE: document.getElementById('chg-emp-code').value.trim()
+  };
+
+  try {
+    const res = await apiFetch('submit_change_request', payload);
+    newTicketModalObj.hide();
+    Swal.fire('เปิด Ticket สำเร็จ!', res.message, 'success');
+    loadChangeRequestList();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function handleITUpdateSubmit(e) {
+  e.preventDefault();
+
+  const reqId = document.getElementById('it-update-req-id').value;
+  const status = document.getElementById('it-status').value;
+
+  const payload = {
+    Req_ID: reqId,
+    IT_Vendor: document.getElementById('it-vendor').value.trim(),
+    IT_Plan: document.getElementById('it-plan').value.trim(),
+    Status: status
+  };
+
+  try {
+    const res = await apiFetch('update_it_progress', payload);
+    itUpdateModalObj.hide();
+
+    if (status === 'UAT') {
+      const deepLinkUrl = `${window.location.origin}${window.location.pathname}?action=approve&form=4_3&req_id=${reqId}`;
+      Swal.fire({
+        title: 'ปรับสถานะเป็น UAT เรียบร้อย!',
+        html: `
+          <p>กรุณา Copy Deep Link นี้ส่งให้ผู้แจ้งทำ UAT Sign-off:</p>
+          <input type="text" class="form-control" value="${deepLinkUrl}" readonly onclick="this.select()">
+        `,
+        icon: 'success'
+      });
+    } else {
+      Swal.fire('อัปเดตสำเร็จ', res.message, 'success');
+    }
+
+    loadChangeRequestList();
+  } catch (err) {
+    console.error(err);
+  }
+}
+</script>
