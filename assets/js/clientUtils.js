@@ -4,7 +4,7 @@
  */
 
 // URL ของ GAS Web App (ปรับแต่งหลังจาก Deploy GAS Web App เป็น Executive: Me / Anyone)
-let GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyeUY4upddRnpBFINCAKMhWqe1uWkyg3mJJCGn0oHSKLzTtZsoV69WeloDQKSx03PeVaw/exec';
+let GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzS1U1yiM-Idt-iyAuss1Bl1iK450xtNncAScD-5uf1VYY3SsMyn4-xm3Ji_KJICtjI/exec';
 
 // LINE LIFF ID
 let LIFF_ID = '2009016720-0Df5GB2w';
