@@ -20,7 +20,7 @@ async function initApp() {
   let lineUid = localStorage.getItem('ITGC_LINE_UID');
   let lineProfileName = localStorage.getItem('ITGC_LINE_NAME');
 
-  if (typeof liff !== 'undefined' && typeof LIFF_ID !== 'undefined' && LIFF_ID && LIFF_ID !== 'YOUR_LIFF_ID_HERE') {
+  if (typeof liff !== 'undefined' && typeof LIFF_ID !== 'undefined' && LIFF_ID && LIFF_ID !== '2009018471-zbmV7VTp') {
     try {
       await liff.init({ liffId: LIFF_ID });
       if (liff.isLoggedIn()) {
