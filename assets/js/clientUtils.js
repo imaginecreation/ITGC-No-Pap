@@ -7,7 +7,7 @@
 let GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzS1U1yiM-Idt-iyAuss1Bl1iK450xtNncAScD-5uf1VYY3SsMyn4-xm3Ji_KJICtjI/exec';
 
 // LINE LIFF ID
-let LIFF_ID = '2009016720-0Df5GB2w';
+let LIFF_ID = '2009018471-zbmV7VTp';
 
 /**
  * เรียกใช้ GAS Web App REST API ผ่าน Fetch API (ส่งแบบ text/plain ป้องกัน Preflight OPTIONS)
